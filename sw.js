@@ -1,7 +1,7 @@
 // Service Worker: macht die App offline nutzbar.
 // Strategie: sofort aus dem Cache antworten, im Hintergrund aktualisieren.
 // Neue Versionen erscheinen damit beim nächsten Öffnen der App.
-const CACHE = 'nacharbeit-v3';
+const CACHE = 'nacharbeit-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 

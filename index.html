@@ -28,7 +28,7 @@
   header .wrap{max-width:900px;margin:0 auto}
   header h1{margin:0;font-size:1.5rem;font-weight:700;letter-spacing:.2px}
   header p{margin:6px 0 0;opacity:.88;font-size:.95rem}
-  main{max-width:900px;margin:-12px auto 120px;padding:0 14px}
+  main{max-width:900px;margin:-12px auto calc(140px + env(safe-area-inset-bottom));padding:0 14px}
   .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px 18px 20px;margin-top:14px}
   .card h2{margin:0 0 12px;font-size:1.05rem;display:flex;align-items:center;gap:10px}
   .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:.85rem;font-weight:700;flex:none}
@@ -38,10 +38,17 @@
     width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:inherit}
   textarea{resize:vertical;min-height:70px}
   input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+  .grid2>*,.grid3>*{min-width:0}
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px;text-align:left;background:#fff}
+  input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+  html{scroll-padding-bottom:110px;scroll-padding-top:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
   @media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip.nm{cursor:pointer;border:1px solid transparent;font-weight:500}
+  .chip.nm:hover{border-color:var(--accent)}
+  .chip.nm b{font-weight:800}
   .chip{background:var(--accent-2);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:.85rem;font-weight:600}
   .reasons{display:flex;flex-direction:column;gap:6px}
   .reason{font-weight:500;font-size:.95rem;margin:0;display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#fff}
@@ -108,7 +115,7 @@
   details{margin-top:6px}
   summary{cursor:pointer;font-weight:600;color:var(--accent);padding:4px 0}
   .ph{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;background:#f1f3f2;border-radius:4px;padding:1px 4px}
-  .actions{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:12px 14px;backdrop-filter:blur(6px);z-index:5}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.98);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));backdrop-filter:blur(6px);z-index:5}
   .actions .wrap{max-width:900px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .actions .spacer{flex:1}
   .errors{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;margin-top:14px;display:none}
@@ -185,7 +192,8 @@
   <section class="card">
     <h2><span class="num">2</span>Schülerinnen und Schüler</h2>
     <label for="namen">Namen, getrennt durch Komma</label>
-    <textarea id="namen" placeholder="z. B. Lena Schmidt, Tom Becker, Aylin Yilmaz"></textarea>
+    <textarea id="namen" placeholder="z. B. Lena Schmidt, Anna Lena | Becker, Aylin"></textarea>
+    <p class="hint">Standard: erstes Wort = Vorname, der Rest = Nachname (optional). Mehrteilige Vornamen mit <span class="ph">|</span> abtrennen, z. B. <span class="ph">Anna Lena | Becker</span> – oder unten auf einen Namen tippen, um die Aufteilung zu wechseln.</p>
     <div class="chips" id="nameChips"></div>
   </section>
 
@@ -384,6 +392,12 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="multiBtns">
         <button class="btn" type="button" id="zipBtn">Alle als ZIP speichern …</button>
       </div>
+    </div>
+    <div id="akteWrap" style="display:none">
+      <h3 style="margin:18px 0 4px;font-size:1rem">Einträge für die Schülerakte</h3>
+      <p class="hint" style="margin:0 0 8px">Kurzvermerk pro Schüler:in zum Kopieren in die elektronische Schülerakte.</p>
+      <div id="akteList" class="tasks"></div>
+      <div class="btnrow" style="margin-top:8px"><button class="btn sec" type="button" id="akteAll">Alle kopieren</button><button class="btn ghost" type="button" id="akteSave">Als Textdatei speichern …</button></div>
     </div>
     <div id="previewWrap">
       <h3 style="margin:16px 0 8px;font-size:1rem">Vorschau</h3>
@@ -882,11 +896,34 @@ $('resetTexts').onclick = ()=>{ Object.keys(DEFAULT_TEXTS).forEach(k=>{ $(k).val
 $('bDatum').value = todayISO();
 
 /* ---------- Namen ---------- */
+function splitPerson(raw){
+  if(raw.includes('|')){ const i=raw.indexOf('|'); const vor=raw.slice(0,i).trim().replace(/\s+/g,' '), nach=raw.slice(i+1).replace(/\|/g,' ').trim().replace(/\s+/g,' '); return vor?{vor,nach}:{vor:nach.split(' ')[0]||'',nach:nach.split(' ').slice(1).join(' ')}; }
+  const w=raw.trim().split(/\s+/); return {vor:w[0]||'', nach:w.slice(1).join(' ')};
+}
+const fullOf=p=>(p.vor+' '+p.nach).trim();
+function personRaw(p,defaultSplit){ // nur mit | schreiben, wenn die Aufteilung vom Standard abweicht
+  const w=fullOf(p).split(' '), k=p.vor.split(' ').length;
+  if(k===1 && w.length>=1) return fullOf(p);
+  return p.vor+' | '+p.nach;
+}
 function renderNames(){
-  const names = parseNames($('namen').value);
-  $('nameChips').innerHTML = names.length
-    ? `<span class="hint" style="margin:0 6px 0 0;align-self:center">${names.length} ${names.length===1?'Brief':'Briefe'}:</span>` + names.map(n=>`<span class="chip">${n.replace(/</g,'&lt;')}</span>`).join('')
-    : '';
+  const names = parseNames($('namen').value), box=$('nameChips'); box.innerHTML='';
+  if(!names.length) return;
+  const h=document.createElement('span'); h.className='hint'; h.style.cssText='margin:0 6px 0 0;align-self:center';
+  h.innerHTML=`${names.length} ${names.length===1?'Brief':'Briefe'} · <b>fett</b> = Vorname:`; box.appendChild(h);
+  names.forEach((raw,idx)=>{
+    const p=splitPerson(raw), c=document.createElement('span'); c.className='chip nm'; c.title='Antippen: Aufteilung Vor-/Nachname wechseln';
+    const b=document.createElement('b'); b.textContent=p.vor; c.appendChild(b);
+    if(p.nach) c.append(' '+p.nach);
+    c.onclick=()=>{
+      const w=fullOf(p).split(' '); if(w.length<2) return;
+      let k=p.vor.split(' ').length; k = k>=w.length ? 1 : k+1;
+      const np={vor:w.slice(0,k).join(' '), nach:w.slice(k).join(' ')};
+      const all=parseNames($('namen').value); all[idx]= k===1 ? fullOf(np) : (np.nach ? np.vor+' | '+np.nach : np.vor+' |');
+      $('namen').value=all.join(', '); $('namen').dispatchEvent(new Event('input'));
+    };
+    box.appendChild(c);
+  });
 }
 $('namen').addEventListener('input', renderNames);
 
@@ -1516,7 +1553,7 @@ function showView(v, push=true){
   $('pageSub').textContent = view==='sheet' ? 'Reflexion und Aufgaben für die Nacharbeit – eine Seite (oder mehr) pro Schüler:in, als PDF.'
     : 'Benachrichtigung der Eltern nach § 53 Abs. 2 SchulG NRW – eine Seite pro Schüler:in, als PDF.';
   $('genBtn').textContent = view==='sheet' ? 'Arbeitszettel erstellen' : 'Elternbriefe erstellen';
-  $('results').style.display='none'; $('previewWrap').style.display='none'; $('errors').style.display='none'; status('');
+  $('results').style.display='none'; $('akteWrap').style.display='none'; $('previewWrap').style.display='none'; $('errors').style.display='none'; status('');
   if(push){ try{ history.pushState(null,'', view==='sheet'?'#arbeitszettel':location.pathname+location.search); }catch(e){} }
   if(view==='sheet') absEnsure();
   updOutHint(); updSheetInfo(); window.scrollTo(0,0);
@@ -1531,7 +1568,8 @@ updOutHint(); updSheetInfo();
 function collect(){
   const errs=[];
   const mkLetter=view==='letter', mkSheet=view==='sheet';
-  const names=parseNames($('namen').value);
+  const vorMap={}, names=[];
+  parseNames($('namen').value).forEach(r=>{ const p=splitPerson(r), f=fullOf(p); if(f && !(f in vorMap)){ vorMap[f]=p.vor; names.push(f); } });
   if(!names.length) errs.push('Bitte mindestens einen Namen eingeben.');
   const reasons=allReasons().map(r=>r.t).filter(t=>checked.has(t));
   if(!reasons.length) errs.push('Bitte mindestens einen Grund auswählen.');
@@ -1550,7 +1588,7 @@ function collect(){
   if(errs.length){ box.innerHTML='<b>Es fehlt noch etwas:</b><ul>'+errs.map(e=>`<li>${e}</li>`).join('')+'</ul>'; box.style.display='block'; box.scrollIntoView({behavior:'smooth',block:'center'}); return null; }
   box.style.display='none';
   return {
-    names, reasons, time, mkLetter, mkSheet, tasks:tk,
+    names, vorMap, reasons, time, mkLetter, mkSheet, tasks:tk,
     tasksInLetter:$('tasksInLetter').checked,
     refOn:$('refOn').checked && fragen.length>0, fragen, refTyp:$('refTyp').value, refCm:Math.min(25,Math.max(1,parseFloat($('refCm').value)||4)),
     refHints:$('refHints').checked, sheetParents:$('sheetParents').checked, ersatz:$('ersatz').checked, vorfall:$('vorfall').value,
@@ -1571,7 +1609,7 @@ const mm = pt => pt*0.3528;
 const lh = f => mm(f)*1.38;
 function vorname(full){ return full.split(' ')[0]; }
 function varsFor(d,full){
-  const v=vorname(full);
+  const v=(d.vorMap&&d.vorMap[full]) || vorname(full);
   return {name:v, vorname:v, vollname:full, klasse:d.klasse, datum:fmtDateLong(d.nDatum), zeit:d.time.text, treffpunkt:d.treffpunkt, lehrkraft:d.lehrkraft, email:d.email};
 }
 function stripMd(s){ return s.replace(/\*{1,3}(?=\S)([\s\S]*?\S)\*{1,3}/g,'$1').replace(/^\s*#{1,3}\s+/gm,''); }
@@ -2049,7 +2087,8 @@ const isMobile=()=>/iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navi
 const FILE_TYPES={
   pdf:{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}},
   zip:{description:'ZIP-Archiv',accept:{'application/zip':['.zip']}},
-  json:{description:'Vorlage (JSON)',accept:{'application/json':['.json']}}
+  json:{description:'Vorlage (JSON)',accept:{'application/json':['.json']}},
+  txt:{description:'Textdatei',accept:{'text/plain':['.txt']}}
 };
 /* Speichert eine Datei mit Auswahl des Speicherorts:
    1. Dateidialog „Speichern unter“ (Chrome/Edge am Computer)
@@ -2076,7 +2115,7 @@ async function saveFile(blob,filename){
   const a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
   return 'download';
 }
-const SAVE_MSG={saved:'gespeichert',shared:'zum Speichern übergeben',download:'heruntergeladen',cancel:'Speichern abgebrochen'};
+const SAVE_MSG={saved:'gespeichert',shared:'gesichert bzw. geteilt',download:'heruntergeladen',cancel:'Speichern abgebrochen'};
 async function download(blob,filename){ return saveFile(blob,filename); }
 function letterHasBack(d){ return d.tasksInLetter && d.tasks.some(t=>t.text||(t.imgs&&t.imgs.length)); }
 function drawLetterBack(doc,d,name){
@@ -2161,6 +2200,7 @@ function status(t){ $('statusText').textContent=t; }
 if(location.hash==='#arbeitszettel') showView('sheet',false);
 
 $('genBtn').onclick=async()=>{
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const d=collect(); if(!d) return;
   if(!window.jspdf){ alert('Die PDF-Bibliothek konnte nicht geladen werden.'); return; }
   status('Erstelle PDF …');
@@ -2169,14 +2209,15 @@ $('genBtn').onclick=async()=>{
     try{
       clearUrls();
       lastFiles=buildAll(d);
-      showResults(lastFiles);
+      showResults(lastFiles); showAkte(d);
       $('results').scrollIntoView({behavior:'smooth',block:'start'});
-      if(lastFiles.length===1){ status('Fertig – Speicherort wählen …'); saveFile(lastFiles[0].blob,lastFiles[0].name).then(r=>status(`Fertig – PDF ${SAVE_MSG[r]}.`)); }
-      else status(`Fertig – ${lastFiles.length} PDFs erstellt. Einzeln oder als ZIP speichern.`);
+      if(lastFiles.length===1 && !isMobile()){ status('Fertig – Speicherort wählen …'); saveFile(lastFiles[0].blob,lastFiles[0].name).then(r=>status(r==='cancel'?'Fertig – Speichern abgebrochen. Unter „Fertige Dateien“ erneut möglich.':`Fertig – PDF ${SAVE_MSG[r]}.`)); }
+      else status(lastFiles.length===1 ? 'Fertig – unter „Fertige Dateien“ auf „Speichern …“ tippen.' : `Fertig – ${lastFiles.length} PDFs erstellt. Einzeln oder als ZIP speichern.`);
     }catch(e){ console.error(e); status('Fehler: '+e.message); }
   },30);
 };
 $('previewBtn').onclick=async()=>{
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const d=collect(); if(!d) return;
   status('Erstelle Vorschau …');
   await prepareMath(mathStrings(d));
@@ -2187,9 +2228,41 @@ $('previewBtn').onclick=async()=>{
     const u=URL.createObjectURL(doc.output('blob')); urls.push(u);
     $('preview').src=u; $('previewWrap').style.display='block';
     $('previewWrap').scrollIntoView({behavior:'smooth',block:'start'});
-    status('Vorschau aktualisiert.');
+    showAkte(d); status('Vorschau aktualisiert.');
   }catch(e){ console.error(e); status('Fehler: '+e.message); }
 };
+
+/* ---------- Schülerakte ---------- */
+const shortDate=iso=>{ const dt=new Date(iso+'T12:00:00'); return dt.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')+' '+fmtDate(iso); };
+function akteText(d,full){
+  const rs=d.reasons.map(r=>stripMd(r).replace(/[.!]+$/,'')).join('; ');
+  const zeit=`${d.time.von}–${d.time.bis} Uhr`;
+  return `${fmtDate(d.bDatum)}: Nacharbeit unter Aufsicht (§ 53 Abs. 2 SchulG NRW) angeordnet für ${shortDate(d.nDatum)}, ${zeit}${d.fach?' ('+d.fach+')':''}. `
+    + `Anlass${d.vorfall?' am '+fmtDate(d.vorfall):''}: ${rs}. Eltern schriftlich benachrichtigt.${d.lehrkraft?' – '+d.lehrkraft:''}`;
+}
+let akteAll='';
+async function copyText(s){
+  try{ await navigator.clipboard.writeText(s); return true; }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=s; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); return ok; }
+}
+function showAkte(d){
+  if(!d.mkLetter){ $('akteWrap').style.display='none'; return; }
+  const list=$('akteList'); list.innerHTML=''; const parts=[];
+  d.names.forEach(n=>{
+    const tx=akteText(d,n); parts.push(`${n}${d.klasse?' ('+d.klasse+')':''}\n${tx}`);
+    const w=document.createElement('div'); w.className='task';
+    w.innerHTML=`<div class="thead"><span></span><button type="button" class="btn ghost" style="padding:2px 10px">Kopieren</button></div><div style="font-size:.92rem"></div>`;
+    w.querySelector('.thead span').textContent=n+(d.klasse?' ('+d.klasse+')':'');
+    w.querySelector('div[style]').textContent=tx;
+    const bt=w.querySelector('button');
+    bt.onclick=async()=>{ const ok=await copyText(tx); bt.textContent=ok?'✓ Kopiert':'Kopieren fehlgeschlagen'; setTimeout(()=>bt.textContent='Kopieren',1800); };
+    list.appendChild(w);
+  });
+  akteAll=parts.join('\n\n');
+  $('akteWrap').style.display='block';
+}
+$('akteAll').onclick=async()=>{ const ok=await copyText(akteAll); $('akteAll').textContent=ok?'✓ Alle kopiert':'Kopieren fehlgeschlagen'; setTimeout(()=>$('akteAll').textContent='Alle kopieren',1800); };
+$('akteSave').onclick=async()=>{ const fn=`Schuelerakte_Nacharbeit_${$('nDatum').value||todayISO()}.txt`; const r=await saveFile(new Blob([akteAll],{type:'text/plain;charset=utf-8'}),fn); status(`${fn}: ${SAVE_MSG[r]}.`); };
 
 /* ---------- Vorlagen: im Browser & als Datei ---------- */
 const SETTINGS_FIELDS=['schule','adresse','lehrkraft','email','klasse','fach','treffpunkt','treffBeschr','ort','txtRecht','txtFolgen','txtSchluss',
