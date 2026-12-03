@@ -25,6 +25,26 @@ Ein Werkzeug für Lehrkräfte in NRW: Es erstellt **Elternbriefe zur Nacharbeit 
 - Eingaben werden automatisch im Browser gemerkt
 - Benannte Vorlagen im Browser speichern oder als JSON-Datei exportieren und importieren
 
+## Als App installieren
+
+Die Seite ist eine installierbare Web-App (PWA) und funktioniert nach dem ersten Aufruf auch offline.
+
+- **iPad/iPhone (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“
+- **Android/Chrome/Edge:** Button „App installieren“ oben rechts oder Menü → „App installieren“
+
+Beim Speichern öffnet sich – je nach Gerät – der Dialog „Speichern unter“ (Chrome/Edge am Computer) oder das Teilen-Menü mit „In Dateien sichern“ (iPad/iPhone/Android).
+
+## Dateien
+
+| Datei | Zweck |
+|---|---|
+| `index.html` | die komplette App (inkl. eingebetteter Bibliotheken) |
+| `manifest.webmanifest` | App-Name, Farben und Icons für die Installation |
+| `sw.js` | Service Worker für die Offline-Nutzung |
+| `icon-*.png`, `apple-touch-icon.png` | App-Icons |
+
+Bei einer neuen Version von `index.html` in `sw.js` die Versionsnummer in `CACHE` erhöhen (z. B. `nacharbeit-v4`), damit installierte Apps die Aktualisierung zuverlässig laden.
+
 ## Datenschutz
 
 Die Seite ist eine einzige statische HTML-Datei. **Alle Eingaben werden ausschließlich lokal im Browser verarbeitet** und nicht an einen Server übertragen. Gespeicherte Einstellungen liegen im lokalen Speicher (`localStorage`) des jeweiligen Browsers. Die PDFs entstehen direkt auf dem Gerät.

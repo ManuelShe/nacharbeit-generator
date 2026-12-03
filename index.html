@@ -2,8 +2,17 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Elternbrief-Generator – Nacharbeit</title>
+<meta name="description" content="Elternbriefe zur Nacharbeit und Arbeitszettel als PDF erstellen – alles lokal im Browser.">
+<meta name="theme-color" content="#b42318">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nacharbeit">
 <style>
   :root{
     --bg:#f3f5f4; --card:#fff; --ink:#1d2623; --muted:#5f6b67; --line:#d9dfdc;
@@ -12,7 +21,10 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
-  header{background:var(--accent);color:#fff;padding:22px 20px 26px}
+  header{background:var(--accent);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 20px 26px}
+  header .wrap{position:relative}
+  #installBtn{display:none;position:absolute;right:0;top:0;background:#fff;color:var(--accent);border:none;border-radius:8px;padding:7px 12px;font-weight:700}
+  .actions{padding-bottom:calc(12px + env(safe-area-inset-bottom)) !important}
   header .wrap{max-width:900px;margin:0 auto}
   header h1{margin:0;font-size:1.5rem;font-weight:700;letter-spacing:.2px}
   header p{margin:6px 0 0;opacity:.88;font-size:.95rem}
@@ -112,6 +124,8 @@
 </head>
 <body>
 <header><div class="wrap">
+  <button type="button" id="installBtn">App installieren</button>
+  <p id="installHint" style="display:none;background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:.9rem">So installierst du die App auf dem iPad/iPhone: In Safari auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben) tippen und <b>„Zum Home-Bildschirm“</b> wählen. Danach startet die App wie eine normale App vom Home-Bildschirm und funktioniert auch offline.</p>
   <h1 id="pageTitle">Elternbrief-Generator: Nacharbeit</h1>
   <p id="pageSub">Benachrichtigung der Eltern nach § 53 Abs. 2 SchulG NRW – eine Seite pro Schüler:in, als PDF.</p>
 </div></header>
@@ -368,7 +382,7 @@
       <h3 style="margin:16px 0 4px;font-size:1rem">Fertige Dateien</h3>
       <ul class="filelist" id="fileList"></ul>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" id="multiBtns">
-        <button class="btn" type="button" id="zipBtn">Alle als ZIP herunterladen</button>
+        <button class="btn" type="button" id="zipBtn">Alle als ZIP speichern …</button>
       </div>
     </div>
     <div id="previewWrap">
@@ -2030,10 +2044,40 @@ function newDoc(title){
 /* ---------- Erzeugen ---------- */
 let urls=[], lastFiles=[];
 function clearUrls(){ urls.forEach(u=>URL.revokeObjectURL(u)); urls=[]; }
-function download(blob,filename){
+const isStandalone=()=>{ try{ return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; }catch(e){ return false; } };
+const isMobile=()=>/iPad|iPhone|iPod|Android/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const FILE_TYPES={
+  pdf:{description:'PDF-Dokument',accept:{'application/pdf':['.pdf']}},
+  zip:{description:'ZIP-Archiv',accept:{'application/zip':['.zip']}},
+  json:{description:'Vorlage (JSON)',accept:{'application/json':['.json']}}
+};
+/* Speichert eine Datei mit Auswahl des Speicherorts:
+   1. Dateidialog „Speichern unter“ (Chrome/Edge am Computer)
+   2. Teilen-Menü mit „In Dateien sichern“ (iPad/iPhone/Android)
+   3. normaler Download (Firefox/Safari am Mac: Speicherort je nach Browser-Einstellung)
+   Rückgabe: 'saved' | 'shared' | 'download' | 'cancel' */
+async function saveFile(blob,filename){
+  const ext=(filename.split('.').pop()||'').toLowerCase();
+  if(window.showSaveFilePicker){
+    try{
+      const opts={suggestedName:filename}; if(FILE_TYPES[ext]) opts.types=[FILE_TYPES[ext]];
+      const h=await window.showSaveFilePicker(opts);
+      const w=await h.createWritable(); await w.write(blob); await w.close();
+      return 'saved';
+    }catch(e){ if(e && e.name==='AbortError') return 'cancel'; }
+  }
+  if(isMobile() && navigator.canShare){
+    try{
+      const file=new File([blob],filename,{type:blob.type||'application/octet-stream'});
+      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:filename}); return 'shared'; }
+    }catch(e){ if(e && e.name==='AbortError') return 'cancel'; }
+  }
   const u=URL.createObjectURL(blob); urls.push(u);
   const a=document.createElement('a'); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  return 'download';
 }
+const SAVE_MSG={saved:'gespeichert',shared:'zum Speichern übergeben',download:'heruntergeladen',cancel:'Speichern abgebrochen'};
+async function download(blob,filename){ return saveFile(blob,filename); }
 function letterHasBack(d){ return d.tasksInLetter && d.tasks.some(t=>t.text||(t.imgs&&t.imgs.length)); }
 function drawLetterBack(doc,d,name){
   const fs=11, vars=varsFor(d,name);
@@ -2098,9 +2142,10 @@ function showResults(files){
     const u=URL.createObjectURL(f.blob); urls.push(u);
     const li=document.createElement('li');
     const a=document.createElement('a'); a.href=u; a.download=f.name;
+    a.addEventListener('click',async ev=>{ ev.preventDefault(); const r=await saveFile(f.blob,f.name); status(`${f.name}: ${SAVE_MSG[r]}.`); });
     const t=document.createElement('div'); t.innerHTML=`<b></b><br><small style="color:var(--muted)"></small>`;
     t.querySelector('b').textContent=f.label; t.querySelector('small').textContent=f.name;
-    const s=document.createElement('span'); s.textContent='Herunterladen ↓';
+    const s=document.createElement('span'); s.textContent='Speichern …';
     a.append(t,s); li.appendChild(a); ul.appendChild(li);
   });
   $('multiBtns').style.display = files.length>1 ? 'flex':'none';
@@ -2110,7 +2155,7 @@ $('zipBtn').onclick=async()=>{
   if(!lastFiles.length) return;
   const zip=new JSZip(); lastFiles.forEach(f=>zip.file(f.name,f.blob));
   const blob=await zip.generateAsync({type:'blob'});
-  download(blob,`Nacharbeit_${$('nDatum').value||'Dateien'}.zip`);
+  const fn=`Nacharbeit_${$('nDatum').value||'Dateien'}.zip`; const r=await saveFile(blob,fn); status(`${fn}: ${SAVE_MSG[r]}.`);
 };
 function status(t){ $('statusText').textContent=t; }
 if(location.hash==='#arbeitszettel') showView('sheet',false);
@@ -2125,9 +2170,9 @@ $('genBtn').onclick=async()=>{
       clearUrls();
       lastFiles=buildAll(d);
       showResults(lastFiles);
-      if(lastFiles.length===1) download(lastFiles[0].blob,lastFiles[0].name);
-      status(lastFiles.length===1 ? 'Fertig – PDF wurde heruntergeladen.' : `Fertig – ${lastFiles.length} PDFs erstellt.`);
       $('results').scrollIntoView({behavior:'smooth',block:'start'});
+      if(lastFiles.length===1){ status('Fertig – Speicherort wählen …'); saveFile(lastFiles[0].blob,lastFiles[0].name).then(r=>status(`Fertig – PDF ${SAVE_MSG[r]}.`)); }
+      else status(`Fertig – ${lastFiles.length} PDFs erstellt. Einzeln oder als ZIP speichern.`);
     }catch(e){ console.error(e); status('Fehler: '+e.message); }
   },30);
 };
@@ -2216,13 +2261,13 @@ $('tplSaveBrowser').onclick=()=>{
   $('tplName').value=name; renderTpls(); msg(i>=0?`Vorlage „${name}“ überschrieben.`:`Vorlage „${name}“ im Browser gespeichert.`);
 };
 // Als Datei
-$('tplSaveFile').onclick=()=>{
+$('tplSaveFile').onclick=async()=>{
   const name=tplName();
   const o=buildData(withTermin(),name);
   const fn = name ? `Nacharbeit_${safeFile(name)}.json`
     : withTermin() ? `Nacharbeit_Vorlage_${$('klasse').value?safeFile($('klasse').value)+'_':''}${$('nDatum').value||todayISO()}.json` : 'Nacharbeit_Einstellungen.json';
-  download(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),fn);
-  msg(`Als Datei „${fn}“ gespeichert.`);
+  const r=await saveFile(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),fn);
+  msg(r==='cancel'?'Speichern abgebrochen.':`Vorlage „${fn}“ ${SAVE_MSG[r]}.`);
 };
 $('loadBtn').onclick=()=>$('loadFile').click();
 $('loadFile').onchange=async e=>{
@@ -2233,6 +2278,20 @@ $('loadFile').onchange=async e=>{
   e.target.value='';
 };
 renderTpls();
+
+/* ---------- WebApp (PWA) ---------- */
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('installBtn').style.display='block'; });
+const isApple=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+if(isApple && !isStandalone() && /^https?:$/.test(location.protocol)) $('installBtn').style.display='block';
+$('installBtn').onclick=async()=>{
+  if(installEvt){ installEvt.prompt(); try{ await installEvt.userChoice; }catch(e){} installEvt=null; $('installBtn').style.display='none'; return; }
+  const h=$('installHint'); h.style.display = h.style.display==='block' ? 'none' : 'block';
+};
+window.addEventListener('appinstalled',()=>{ $('installBtn').style.display='none'; });
 
 // für Tests
 window.__nacharbeit={collect,buildAll,drawLetter,drawSheet,bestSize,images,parseInline,prep:d=>prepareMath(mathStrings(d))};
