@@ -43,7 +43,11 @@ Beim Speichern öffnet sich – je nach Gerät – der Dialog „Speichern unter
 | `sw.js` | Service Worker für die Offline-Nutzung |
 | `icon-*.png`, `apple-touch-icon.png` | App-Icons |
 
-Bei einer neuen Version von `index.html` in `sw.js` die Versionsnummer in `CACHE` erhöhen (z. B. `nacharbeit-v4`), damit installierte Apps die Aktualisierung zuverlässig laden.
+## Versionen
+
+Ganz unten in der App steht die Versionsnummer; antippen zeigt „Was ist neu?“ mit den Änderungen und den Knopf „Nach Update suchen“.
+
+Format **Hauptversion.Unterversion**: Bei einer größeren Änderung (neue Funktion) steigt die erste Zahl und die zweite beginnt bei 0 (z. B. 4.3 → 5.0), bei einer kleinen Änderung (Korrektur, Feinschliff) steigt die zweite Zahl (4.3 → 4.4). Bei jeder neuen Version `APP_VERSION` und `CHANGES` in `index.html` sowie `CACHE` in `sw.js` (gleiche Nummer, z. B. `nacharbeit-v4.4`) anpassen.
 
 ## Datenschutz
 

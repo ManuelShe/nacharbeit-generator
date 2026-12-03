@@ -102,8 +102,27 @@
   .tprev .pl{color:var(--muted);font-size:.75rem;margin-bottom:2px}
   .tpl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;flex-wrap:wrap}
   .tpl small{color:var(--muted)}
+  .tname{display:flex;align-items:center;gap:6px}
+  .pen{border:none;background:none;color:var(--muted);font-size:1.05rem;padding:2px 6px;border-radius:6px;line-height:1}
+  .pen:hover{color:var(--accent);background:var(--accent-2)}
+  .tedit{max-width:320px;padding:5px 8px;font-weight:700}
+  .tow{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--accent-2);border-radius:8px;font-size:.9rem}
+  .tow[hidden]{display:none}
   .prow{display:grid;grid-template-columns:70px 1fr 1fr 40px;gap:8px;align-items:center;margin-top:6px}
   .prow input{padding:6px 8px}
+  footer.ver{text-align:center;margin:22px 0 0}
+  #verBtn{background:none;border:none;color:var(--muted);font-size:.8rem;text-decoration:underline;padding:6px}
+  .chHead{position:sticky;top:0;background:#fff;padding:20px 0 10px;border-bottom:1px solid var(--line);z-index:1}
+  .chTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  #updMsg:empty{display:none}
+  dialog#changes{border:none;border-radius:14px;padding:0 22px 20px;max-width:560px;width:calc(100% - 32px);max-height:80vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  dialog#changes::backdrop{background:rgba(0,0,0,.35)}
+  #h-changes{margin:0;font-size:1.2rem}
+  #h-changes:focus{outline:none}
+  #chList h3{font-size:.98rem;margin:14px 0 2px;color:var(--accent)}
+  #chList h3 small{color:var(--muted);font-weight:500}
+  #chList ul{margin:2px 0 0;padding-left:20px;font-size:.92rem}
+  @media print{footer.ver{display:none}}
   .btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .timesum{margin-top:10px;font-weight:600;color:var(--accent)}
   .imgbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
@@ -404,7 +423,22 @@
       <iframe id="preview" title="PDF-Vorschau"></iframe>
     </div>
   </section>
+  <footer class="ver"><button type="button" id="verBtn">Version <span id="verNum"></span></button></footer>
 </main>
+
+<dialog id="changes" aria-labelledby="h-changes">
+  <div class="chHead">
+    <div class="chTop">
+      <h2 id="h-changes" tabindex="-1">Was ist neu?</h2>
+      <div class="btnrow">
+        <button type="button" class="btn sec" id="updBtn">Nach Update suchen</button>
+        <button type="button" class="btn" id="chClose">Schließen</button>
+      </div>
+    </div>
+    <p id="updMsg" class="hint" style="margin:6px 0 0"></p>
+  </div>
+  <div id="chList"></div>
+</dialog>
 
 <div class="actions"><div class="wrap">
   <span id="statusText" style="color:var(--muted);font-size:.9rem"></span>
@@ -2311,17 +2345,48 @@ const fmtStamp=iso=>{ try{ const d=new Date(iso); return d.toLocaleDateString('d
 
 // Im Browser
 function getTpls(){ const l=store.get('vorlagen'); return Array.isArray(l)?l:[]; }
+function setTpls(l){ try{ localStorage.setItem('nacharbeit.vorlagen',JSON.stringify(l)); return true; }catch(e){ alert('Der Speicher des Browsers ist voll. Speichere die Vorlage ohne Bilder oder als Datei.'); return false; } }
 function renderTpls(){
   const ul=$('tplList'), l=getTpls(); ul.innerHTML='';
   if(!l.length){ ul.innerHTML='<li class="hint" style="margin:0">Noch keine Vorlage in diesem Browser gespeichert.</li>'; return; }
   l.forEach((o,i)=>{
     const li=document.createElement('li'); li.className='tpl';
-    li.innerHTML=`<div><b></b><br><small></small></div><div class="btnrow"><button type="button" class="btn sec" style="padding:6px 12px">Laden</button><button type="button" class="btn ghost" style="padding:6px 10px">Löschen</button></div>`;
-    li.querySelector('b').textContent=o.name||'Ohne Namen';
+    li.innerHTML=`<div class="tinfo"><div class="tname"><b></b><button type="button" class="pen" title="Namen ändern" aria-label="Namen ändern">✎</button></div><small></small></div>
+      <div class="btnrow"><button type="button" class="btn sec" style="padding:6px 12px">Laden</button><button type="button" class="btn ghost" style="padding:6px 10px">Überschreiben</button><button type="button" class="btn ghost" style="padding:6px 10px">Löschen</button></div>
+      <div class="tow" hidden><span>Mit den aktuellen Eingaben überschreiben – was soll gespeichert werden?</span>
+        <div class="btnrow"><button type="button" class="btn" style="padding:6px 12px">Nur Einstellungen</button><button type="button" class="btn" style="padding:6px 12px">Alles (mit SuS &amp; Termin)</button><button type="button" class="btn ghost" style="padding:6px 10px">Abbrechen</button></div></div>`;
+    const nameEl=li.querySelector('.tname b'); nameEl.textContent=o.name||'Ohne Namen';
     li.querySelector('small').textContent=`${o.typ==='alles'?'Einstellungen + SuS & Termin':'Einstellungen'} · ${fmtStamp(o.gespeichert)}${o.bilder?' · mit Bildern':''}`;
-    const [bl,bd]=li.querySelectorAll('button');
+    const [bl,bo,bd]=li.querySelectorAll(':scope > .btnrow button');
+    const ow=li.querySelector('.tow'), [oS,oA,oX]=ow.querySelectorAll('button');
     bl.onclick=()=>{ try{ applyData(o); $('tplName').value=o.name||''; msg(`Vorlage „${o.name}“ geladen.`); }catch(e){ alert(e.message); } };
-    bd.onclick=()=>{ const l2=getTpls(); l2.splice(i,1); store.set('vorlagen',l2); renderTpls(); msg(`Vorlage „${o.name}“ gelöscht.`); };
+    bd.onclick=()=>{ const l2=getTpls(); l2.splice(i,1); setTpls(l2); renderTpls(); msg(`Vorlage „${o.name}“ gelöscht.`); };
+    bo.onclick=()=>{ ow.hidden=!ow.hidden; (o.typ==='alles'?oA:oS).focus(); };
+    oX.onclick=()=>{ ow.hidden=true; };
+    const overwrite=all=>{
+      const n=buildData(all,o.name);
+      if(o.bilder && !n.bilder) n.bilder={unterschrift:images.sig||o.bilder.unterschrift,logo:images.logo||o.bilder.logo};
+      const l2=getTpls(); l2[i]=n;
+      if(setTpls(l2)){ renderTpls(); msg(`Vorlage „${o.name}“ überschrieben (${all?'Einstellungen + SuS & Termin':'nur Einstellungen'}).`); }
+    };
+    oS.onclick=()=>overwrite(false); oA.onclick=()=>overwrite(true);
+    li.querySelector('.pen').onclick=()=>{
+      const inp=document.createElement('input'); inp.type='text'; inp.className='tedit'; inp.value=o.name||'';
+      const tn=li.querySelector('.tname'); tn.replaceWith(inp); inp.focus(); inp.select();
+      let done=false;
+      const fin=save=>{
+        if(done) return; done=true;
+        const v=inp.value.trim();
+        if(save && v && v!==o.name){
+          const l2=getTpls();
+          if(l2.some((x,k)=>k!==i && x.name===v)){ alert(`Es gibt schon eine Vorlage „${v}“.`); renderTpls(); return; }
+          l2[i].name=v; setTpls(l2); msg(`Vorlage umbenannt in „${v}“.`);
+        }
+        renderTpls();
+      };
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();fin(true);} else if(e.key==='Escape'){e.preventDefault();fin(false);} });
+      inp.addEventListener('blur',()=>fin(true));
+    };
     ul.appendChild(li);
   });
 }
@@ -2329,8 +2394,7 @@ $('tplSaveBrowser').onclick=()=>{
   const name=tplName() || (withTermin()? `Nacharbeit ${$('klasse').value||''} ${fmtDate($('nDatum').value)||''}`.replace(/\s+/g,' ').trim() : 'Meine Einstellungen');
   const o=buildData(withTermin(),name), l=getTpls(), i=l.findIndex(x=>x.name===name);
   if(i>=0) l[i]=o; else l.push(o);
-  try{ localStorage.setItem('nacharbeit.vorlagen',JSON.stringify(l)); }
-  catch(e){ alert('Der Speicher des Browsers ist voll. Speichere die Vorlage ohne Bilder oder als Datei.'); return; }
+  if(!setTpls(l)) return;
   $('tplName').value=name; renderTpls(); msg(i>=0?`Vorlage „${name}“ überschrieben.`:`Vorlage „${name}“ im Browser gespeichert.`);
 };
 // Als Datei
@@ -2365,6 +2429,55 @@ $('installBtn').onclick=async()=>{
   const h=$('installHint'); h.style.display = h.style.display==='block' ? 'none' : 'block';
 };
 window.addEventListener('appinstalled',()=>{ $('installBtn').style.display='none'; });
+
+/* ---------- Version & Änderungen ---------- */
+const APP_VERSION = '4.4';
+const CHANGES = [
+  {v:'4.4', d:'03.12.2026', items:['Gespeicherte Vorlagen überschreiben – wahlweise nur Einstellungen oder alles','Vorlagen per Stift umbenennen','„Was ist neu?“: Knöpfe oben im Fenster']},
+  {v:'4.3', d:'03.12.2026', items:['Versionsnummer unten in der App; antippen zeigt „Was ist neu?“','Knopf „Nach Update suchen“ lädt eine neue Version direkt vom Server']},
+  {v:'4.2', d:'03.12.2026', items:['iPad: Datumsfelder bleiben in ihrer Spalte','iPad: Tastatur schließt beim Erstellen, untere Leiste verdeckt nichts mehr','iPad: Speichern erst nach Tipp auf „Speichern …“']},
+  {v:'4.1', d:'03.12.2026', items:['Vor- und Nachname getrennt (mit „|“ oder per Antippen)','Kurzvermerk für die elektronische Schülerakte zum Kopieren']},
+  {v:'4.0', d:'03.12.2026', items:['Installierbare Web-App, funktioniert offline','Vorlagen im Browser speichern','Stundenraster einstellbar','Speichern mit Wahl des Speicherorts','Keine schulspezifischen Voreinstellungen mehr']},
+  {v:'3.3', d:'03.12.2026', items:['Arbeitszettel: Seitenzahlen in der Fußzeile','Arbeitszettel: Schullogo oben rechts']},
+  {v:'3.2', d:'03.12.2026', items:['Mehrere Abschreibtexte mit Überschriften, längere Texte','Neuer Text: Respektlos gegenüber einer Lehrkraft','Seitenumbruch vor Teil 2 einstellbar','Kompakterer Kopf mit Ersatztermin in einer Zeile']},
+  {v:'3.1', d:'03.12.2026', items:['Aufgaben im Elternbrief auf der Rückseite','Hinweis zum Arbeitszettel im roten Kasten']},
+  {v:'3.0', d:'03.12.2026', items:['Texte zum Abschreiben','Aufgaben mit Markdown, LaTeX-Formeln und Bildern','Datum des Fehlverhaltens, Feld für Ersatztermin']},
+  {v:'2.1', d:'03.12.2026', items:['Arbeitszettel-Einstellungen auf eigener Seite']},
+  {v:'2.0', d:'03.12.2026', items:['Arbeitszettel mit Reflexion und Aufgaben','Textbausteine mit Markdown, Vorname im Fließtext']},
+  {v:'1.1', d:'03.12.2026', items:['Stichwort-Vorschläge, Gründe per Doppelklick bearbeiten','E-Mail der Lehrkraft, Vorlagen als Datei, rote Farbe']},
+  {v:'1.0', d:'03.12.2026', items:['Elternbriefe zur Nacharbeit als PDF']}
+];
+$('verNum').textContent=APP_VERSION;
+function renderChanges(){
+  $('chList').innerHTML='';
+  CHANGES.forEach(c=>{
+    const h=document.createElement('h3'); h.innerHTML=`Version ${c.v} <small>· ${c.d}</small>`;
+    const ul=document.createElement('ul'); c.items.forEach(i=>{ const li=document.createElement('li'); li.textContent=i; ul.appendChild(li); });
+    $('chList').append(h,ul);
+  });
+}
+$('verBtn').onclick=()=>{ renderChanges(); $('updMsg').textContent=''; const dlg=$('changes'); if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open',''); $('h-changes').focus(); dlg.scrollTop=0; };
+$('chClose').onclick=()=>{ const dlg=$('changes'); if(dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+$('changes').addEventListener('click',e=>{ if(e.target===$('changes')) $('chClose').click(); });
+const verNum=v=>String(v).split('.').map(n=>parseInt(n,10)||0);
+const isNewer=(a,b)=>{ const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
+$('updBtn').onclick=async()=>{
+  const m=$('updMsg');
+  if(!/^https?:$/.test(location.protocol)){ m.textContent='Die Update-Suche funktioniert nur in der Online-Version (GitHub Pages).'; return; }
+  m.textContent='Suche nach Update …';
+  try{
+    const res=await fetch('index.html?nocache='+Date.now(),{cache:'no-store'});
+    if(!res.ok) throw new Error();
+    const txt=await res.text(), mm=txt.match(/const APP_VERSION = '([\d.]+)'/);
+    if(!mm) throw new Error();
+    if(isNewer(mm[1],APP_VERSION)){
+      m.textContent=`Version ${mm[1]} gefunden – wird geladen …`;
+      try{ const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }catch(e){}
+      try{ const r=await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }catch(e){}
+      setTimeout(()=>location.reload(),600);
+    } else m.textContent=`Alles aktuell – du hast die neueste Version (${APP_VERSION}).`;
+  }catch(e){ m.textContent='Keine Verbindung zum Server – bitte später noch einmal versuchen.'; }
+};
 
 // für Tests
 window.__nacharbeit={collect,buildAll,drawLetter,drawSheet,bestSize,images,parseInline,prep:d=>prepareMath(mathStrings(d))};
