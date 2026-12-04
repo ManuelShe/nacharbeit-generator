@@ -123,6 +123,30 @@
   #chList h3 small{color:var(--muted);font-weight:500}
   #chList ul{margin:2px 0 0;padding-left:20px;font-size:.92rem}
   @media print{footer.ver{display:none}}
+  .erow{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .erow.act{border-color:var(--accent);background:#fffafa}
+  .etop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .edet{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .edet label{font-size:.82rem;margin-top:4px}
+  .periods.mini{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+  .periods.mini .period{padding:5px 4px}
+  .periods.mini .period b{font-size:.9rem}
+  .periods.mini .period small{font-size:.7rem}
+  .esum{margin-top:8px;font-weight:600;color:var(--accent);font-size:.9rem}
+  .ersonly{display:none}
+  #origSum{display:none}
+  #terminCard.ersmode #origSum{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fafafa;font-weight:600;font-size:.92rem}
+  #terminCard.ersmode #origSum::-webkit-details-marker{display:none}
+  #terminCard.ersmode #origBox[open] #origSum{border-color:var(--accent)}
+  #terminCard.ersmode #origBox[open] .origIn{padding:2px 2px 6px}
+  .sumR{color:var(--accent);font-weight:600;white-space:nowrap;font-size:.85rem}
+  details.eTime{margin-top:10px}
+  details.eTime>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:.9rem}
+  details.eTime>summary::-webkit-details-marker{display:none}
+  details.eTime[open]>summary{border-color:var(--accent)}
+  #terminCard.ersmode .ersonly{display:block}
+  .erow .seg{margin:0}
+  .erow .seg button{padding:6px 10px;font-size:.85rem}
   .btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .timesum{margin-top:10px;font-weight:600;color:var(--accent)}
   .imgbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
@@ -239,13 +263,21 @@
   </section>
 
   <!-- 4 Termin -->
-  <section class="card">
+  <section class="card" id="terminCard">
     <h2><span class="num">4</span>Termin &amp; Treffpunkt</h2>
-    <div class="grid2">
-      <div><label for="nDatum">Datum der Nacharbeit</label><input type="date" id="nDatum"></div>
-      <div><label for="rueckgabe">Abschnitt zurück bis (optional)</label><input type="date" id="rueckgabe"><p class="hint">Leer lassen = „umgehend“.</p></div>
+    <div class="seg" id="briefArt">
+      <button type="button" data-art="erst" class="on">Nacharbeit (erster Termin)</button>
+      <button type="button" data-art="ersatz">Ersatztermin</button>
     </div>
-    <label>Zeitfenster</label>
+    <p class="hint ersonly" style="margin-top:0">Ersatztermin: Oben steht der <b>ursprüngliche</b> Termin. Unten bekommt jede markierte Person ihren <b>neuen</b> Termin.</p>
+    <details id="origBox" open>
+      <summary id="origSum"></summary>
+      <div class="origIn">
+    <div class="grid2">
+      <div><label for="nDatum" id="nDatumLbl">Datum der Nacharbeit</label><input type="date" id="nDatum"></div>
+      <div id="rueckBox"><label for="rueckgabe">Abschnitt zurück bis (optional)</label><input type="date" id="rueckgabe"><p class="hint">Leer lassen = „umgehend“.</p></div>
+    </div>
+    <label id="zeitLbl">Zeitfenster</label>
     <div class="seg" id="timeMode">
       <button type="button" data-mode="raster" class="on">Stundenraster</button>
       <button type="button" data-mode="custom">Eigenes Zeitfenster</button>
@@ -272,8 +304,16 @@
     <div class="timesum" id="timeSum"></div>
 
     <div class="grid2">
-      <div><label for="treffpunkt">Treffpunkt</label><input type="text" id="treffpunkt" data-save placeholder="z. B. Raum A 104"></div>
+      <div><label for="treffpunkt" id="treffLbl">Treffpunkt</label><input type="text" id="treffpunkt" data-save placeholder="z. B. Raum A 104"></div>
       <div><label for="treffBeschr">Beschreibung (optional)</label><input type="text" id="treffBeschr" data-save placeholder="z. B. 1. OG, gegenüber dem Lehrerzimmer"></div>
+    </div>
+      </div>
+    </details>
+
+    <div id="ersatzBox" style="display:none">
+      <h3 style="margin:18px 0 4px;font-size:1rem">Neue Termine</h3>
+      <p class="hint" style="margin-top:0">Für jede Person den Grund wählen und den neuen Termin eintragen. Ohne eigenen Treffpunkt gilt der Treffpunkt oben.</p>
+      <div id="ersatzList" class="tasks"></div>
     </div>
   </section>
 
@@ -303,11 +343,18 @@
     <p class="hint" style="margin-top:0">Rechtsgrundlage und Folgen bei Nichterscheinen sind vorformuliert. Du kannst sie hier anpassen (z. B. an die Schulordnung). Markdown wird unterstützt.</p>
     <details>
       <summary>Texte bearbeiten</summary>
-      <p class="hint"><b>Markdown:</b> <span class="ph">**fett**</span> <span class="ph">*kursiv*</span> <span class="ph">- Aufzählung</span> <span class="ph">1. Nummerierung</span> <span class="ph"># Überschrift</span>, Leerzeile = neuer Absatz.<br><b>Platzhalter:</b> <span class="ph">{vorname}</span> <span class="ph">{vollname}</span> <span class="ph">{klasse}</span> <span class="ph">{datum}</span> <span class="ph">{zeit}</span> <span class="ph">{treffpunkt}</span> <span class="ph">{lehrkraft}</span> <span class="ph">{email}</span></p>
+      <p class="hint"><b>Markdown:</b> <span class="ph">**fett**</span> <span class="ph">*kursiv*</span> <span class="ph">==rot==</span> <span class="ph">- Aufzählung</span> <span class="ph">1. Nummerierung</span> <span class="ph"># Überschrift</span>, Leerzeile = neuer Absatz.<br><b>Platzhalter:</b> <span class="ph">{vorname}</span> <span class="ph">{vollname}</span> <span class="ph">{klasse}</span> <span class="ph">{datum}</span> <span class="ph">{zeit}</span> <span class="ph">{treffpunkt}</span> <span class="ph">{lehrkraft}</span> <span class="ph">{email}</span></p>
       <label for="txtRecht">Rechtsgrundlage</label>
       <textarea id="txtRecht" data-save rows="4"></textarea>
       <label for="txtFolgen">Folgen bei Nichterscheinen</label>
       <textarea id="txtFolgen" data-save rows="5"></textarea>
+      <label for="txtErsNeu">Ersatztermin – Neuansetzung</label>
+      <textarea id="txtErsNeu" data-save rows="3"></textarea>
+      <label for="txtErsAb">Ersatztermin – vom Termin abgemeldet</label>
+      <textarea id="txtErsAb" data-save rows="3"></textarea>
+      <label for="txtErsUn">Ersatztermin – unentschuldigt nicht erschienen</label>
+      <textarea id="txtErsUn" data-save rows="4"></textarea>
+      <p class="hint">Zusätzliche Platzhalter für den Ersatztermin: <span class="ph">{altdatum}</span> <span class="ph">{altzeit}</span></p>
       <label for="txtSchluss">Schluss</label>
       <textarea id="txtSchluss" data-save rows="2"></textarea>
       <button class="btn ghost" type="button" id="resetTexts" style="margin-top:10px">Standardtexte wiederherstellen</button>
@@ -333,7 +380,7 @@
   <!-- 3b Aufgaben -->
   <section class="card">
     <h2><span class="num">1</span>Aufgaben</h2>
-    <p class="hint" style="margin-top:0">Jede Aufgabe erscheint auf dem Arbeitszettel mit eigenem Schreibfeld. Möglich sind Markdown (<span class="ph">**fett**</span> <span class="ph">*kursiv*</span> <span class="ph">- Liste</span> <span class="ph">1. Nummer</span>), Formeln in LaTeX (<span class="ph">$\frac{3}{4}+x^2$</span>, abgesetzt mit <span class="ph">$$…$$</span>) und Bilder.</p>
+    <p class="hint" style="margin-top:0">Jede Aufgabe erscheint auf dem Arbeitszettel mit eigenem Schreibfeld. Möglich sind Markdown (<span class="ph">**fett**</span> <span class="ph">*kursiv*</span> <span class="ph">==rot==</span> <span class="ph">- Liste</span> <span class="ph">1. Nummer</span>), Formeln in LaTeX (<span class="ph">$\frac{3}{4}+x^2$</span>, abgesetzt mit <span class="ph">$$…$$</span>) und Bilder.</p>
     <div id="taskList" class="tasks"></div>
     <button class="btn sec" type="button" id="addTask" style="margin-top:8px">+ Aufgabe hinzufügen</button>
     <label class="check"><input type="checkbox" id="tasksInLetter" data-save checked> Aufgaben auch im Elternbrief nennen</label>
@@ -353,7 +400,7 @@
     <label class="check"><input type="checkbox" id="refHints" data-save checked> Denkanstöße passend zu den Gründen ergänzen</label>
     <details>
       <summary>Reflexionsfragen bearbeiten</summary>
-      <p class="hint">Eine Frage pro Zeile. Platzhalter wie <span class="ph">{vorname}</span> und **fett** / *kursiv* sind möglich. Die Denkanstöße erscheinen bei der Frage, die „anders“ oder „Zukunft“ enthält.</p>
+      <p class="hint">Eine Frage pro Zeile. Platzhalter wie <span class="ph">{vorname}</span> sowie **fett**, *kursiv* und ==rot== sind möglich. Die Denkanstöße erscheinen bei der Frage, die „anders“ oder „Zukunft“ enthält.</p>
       <textarea id="refFragen" data-save rows="6"></textarea>
       <button class="btn ghost" type="button" id="resetFragen" style="margin-top:8px">Standardfragen wiederherstellen</button>
     </details>
@@ -404,6 +451,11 @@
       <button type="button" data-mode="many">Ein PDF pro Schüler:in</button>
     </div>
     <p class="hint" id="outHint"></p>
+    <label class="check" id="rlWrap" style="margin-bottom:6px"><input type="checkbox" id="ruecklauf" data-save checked> Elternbrief mit Rücklaufzettel (Abschnitt zum Abtrennen und Unterschreiben)</label>
+    <label>Für wen erstellen?</label>
+    <div class="sugg show" id="rcpChips"></div>
+    <div class="btnrow" style="margin-top:6px"><button class="btn ghost" type="button" id="rcpAll" style="padding:5px 10px">Alle</button><button class="btn ghost" type="button" id="rcpNone" style="padding:5px 10px">Keine</button></div>
+    <p class="hint" id="rcpHint"></p>
     <div class="errors" id="errors"></div>
     <div id="results">
       <h3 style="margin:16px 0 4px;font-size:1rem">Fertige Dateien</h3>
@@ -412,15 +464,15 @@
         <button class="btn" type="button" id="zipBtn">Alle als ZIP speichern …</button>
       </div>
     </div>
+    <div id="previewWrap">
+      <h3 style="margin:16px 0 8px;font-size:1rem">Vorschau</h3>
+      <iframe id="preview" title="PDF-Vorschau"></iframe>
+    </div>
     <div id="akteWrap" style="display:none">
       <h3 style="margin:18px 0 4px;font-size:1rem">Einträge für die Schülerakte</h3>
       <p class="hint" style="margin:0 0 8px">Kurzvermerk pro Schüler:in zum Kopieren in die elektronische Schülerakte.</p>
       <div id="akteList" class="tasks"></div>
       <div class="btnrow" style="margin-top:8px"><button class="btn sec" type="button" id="akteAll">Alle kopieren</button><button class="btn ghost" type="button" id="akteSave">Als Textdatei speichern …</button></div>
-    </div>
-    <div id="previewWrap">
-      <h3 style="margin:16px 0 8px;font-size:1rem">Vorschau</h3>
-      <iframe id="preview" title="PDF-Vorschau"></iframe>
     </div>
   </section>
   <footer class="ver"><button type="button" id="verBtn">Version <span id="verNum"></span></button></footer>
@@ -892,7 +944,10 @@ const DEFAULT_REASONS = [
 const DEFAULT_TEXTS = {
   txtRecht: 'Die Nacharbeit unter Aufsicht ist nach § 53 Abs. 2 des Schulgesetzes für das Land Nordrhein-Westfalen (SchulG NRW) eine erzieherische Einwirkung. Die Schule darf sie anordnen, wenn die Eltern vorher benachrichtigt werden. Mit diesem Schreiben benachrichtige ich Sie darüber. Die Teilnahme an der Nacharbeit ist verbindlich.',
   txtFolgen: 'Bitte sorgen Sie dafür, dass {vorname} pünktlich am Treffpunkt erscheint. Sollte Ihr Kind verhindert sein, entschuldigen Sie es bitte vorher schriftlich. Bleibt {vorname} der Nacharbeit unentschuldigt fern, wird ein neuer Termin festgesetzt. Zudem können weitere erzieherische Einwirkungen oder Ordnungsmaßnahmen nach § 53 Abs. 3 SchulG NRW folgen, z. B. ein schriftlicher Verweis.',
-  txtSchluss: 'Für Rückfragen stehe ich Ihnen gern zur Verfügung.'
+  txtSchluss: 'Für Rückfragen stehe ich Ihnen gern zur Verfügung.',
+  txtErsNeu: 'Der Termin der Nacharbeit am {altdatum} wird neu angesetzt. Die Nacharbeit findet deshalb zu dem unten genannten **neuen Termin** statt.',
+  txtErsAb: 'Für den ursprünglichen Termin der Nacharbeit am {altdatum} haben Sie {vorname} abgemeldet. Die Nacharbeit entfällt dadurch nicht, sondern wird zu dem unten genannten **Ersatztermin** nachgeholt.',
+  txtErsUn: '{vorname} ist zum Termin der Nacharbeit am {altdatum} **ohne Entschuldigung nicht erschienen**. Die Nacharbeit wird deshalb zu dem unten genannten **Ersatztermin** nachgeholt. Ich bitte Sie eindringlich, dafür zu sorgen, dass {vorname} diesen Termin wahrnimmt.'
 };
 
 /* ---------- Hilfsfunktionen ---------- */
@@ -1126,7 +1181,7 @@ function getTime(){
   if(bis<=von) return {error:true};
   return {von,bis,text:`${von} bis ${bis} Uhr`};
 }
-function updateTimeSum(){
+function updateTimeSum(){ try{ updOrigSum(); }catch(e){}
   const t=getTime();
   $('timeSum').textContent = !t ? '' : t.error ? '„bis“ muss nach „von“ liegen.' : 'Zeitfenster: '+t.text;
 }
@@ -1254,7 +1309,7 @@ function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
 function mdToHtml(text){
   const inl=s=>splitMath(s).map(p=> p.math!==undefined
     ? `<span class="tex" data-tex="${escHtml(p.math)}" data-d="${p.display?1:0}"></span>`
-    : escHtml(p.text).replace(/\*\*\*(?=\S)(.+?)\*\*\*/g,'<b><i>$1</i></b>').replace(/\*\*(?=\S)(.+?)\*\*/g,'<b>$1</b>').replace(/\*(?=\S)(.+?)\*/g,'<i>$1</i>')).join('');
+    : escHtml(p.text).replace(/==(?=\S)(.+?)==/g,'<span style="color:#b42318">$1</span>').replace(/\*\*\*(?=\S)(.+?)\*\*\*/g,'<b><i>$1</i></b>').replace(/\*\*(?=\S)(.+?)\*\*/g,'<b>$1</b>').replace(/\*(?=\S)(.+?)\*/g,'<i>$1</i>')).join('');
   return text.split('\n').map(l=>{
     let m;
     if(!l.trim()) return '<div style="height:.5em"></div>';
@@ -1265,7 +1320,7 @@ function mdToHtml(text){
   }).join('');
 }
 function renderPreview(el,text){
-  const need=/\$|\*|^\s*([-#]|\d+[.)])\s/m.test(text);
+  const need=/\$|\*|==|^\s*([-#]|\d+[.)])\s/m.test(text);
   el.classList.toggle('show', !!text.trim() && need);
   if(!need) return;
   el.innerHTML='<div class="pl">Vorschau</div>'+mdToHtml(text);
@@ -1558,6 +1613,158 @@ $('absCustom').onclick=()=>{ absAdd('eigen'); saveAbs(); renderAbs(); const t=$(
 renderAbs();
 function absEnsure(){ if(!absItems.length){ absAutoKeys().forEach(absAdd); saveAbs(); renderAbs(); } }
 
+/* ---------- Briefart, Ersatztermin & Empfänger ---------- */
+let briefArt = store.get('briefArt')==='ersatz' ? 'ersatz' : 'erst';
+// pro Person: {st:'neu'|'ab'|'un', datum, mode:'raster'|'custom', sel:[a,b], von, bis, treff, beschr}
+let ersData = store.get('ersData');
+if(!ersData || typeof ersData!=='object'){ ersData={}; const old=store.get('ersStatus')||{}; for(const [k,v] of Object.entries(old)) if(v==='ab'||v==='un') ersData[k]={st:v}; }
+let rcpOff = new Set(store.get('rcpOff') || []);
+const saveErs=()=>store.set('ersData',ersData);
+const ersOf=n=>{ const e=ersData[n]; return e&&e.st ? e : null; };
+function peopleNow(){
+  const vm={}, names=[];
+  parseNames($('namen').value).forEach(r=>{ const pp=splitPerson(r), f=fullOf(pp); if(f && !(f in vm)){ vm[f]=pp.vor; names.push(f); } });
+  return names;
+}
+function candidates(){ const n=peopleNow(); return briefArt==='ersatz' ? n.filter(x=>ersOf(x)) : n; }
+function ersTime(e){
+  if(!e) return null;
+  if(e.mode==='custom'){ if(!e.von||!e.bis) return null; if(e.bis<=e.von) return {error:true}; return {von:e.von,bis:e.bis,text:`${e.von} bis ${e.bis} Uhr`}; }
+  const s=e.sel; if(!Array.isArray(s)||s.length!==2||s[1]>=PERIODS.length) return null;
+  const von=PERIODS[s[0]][0], bis=PERIODS[s[1]][1];
+  return {von,bis,text:`${von} bis ${bis} Uhr (${s[0]===s[1]?`${s[0]+1}. Stunde`:`${s[0]+1}.–${s[1]+1}. Stunde`})`};
+}
+function setArt(a){
+  briefArt = a==='ersatz' ? 'ersatz' : 'erst'; store.set('briefArt',briefArt);
+  const E=briefArt==='ersatz';
+  $('briefArt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.art===briefArt));
+  $('ersatzBox').style.display = E ? '' : 'none';
+  $('nDatumLbl').textContent = E ? 'Datum des ursprünglichen Termins' : 'Datum der Nacharbeit';
+  $('zeitLbl').textContent = E ? 'Ursprüngliches Zeitfenster' : 'Zeitfenster';
+  $('treffLbl').textContent = E ? 'Treffpunkt (Standard für die neuen Termine)' : 'Treffpunkt';
+  $('rueckBox').style.visibility = E ? 'visible' : 'visible';
+  const was=$('terminCard').classList.contains('ersmode');
+  $('terminCard').classList.toggle('ersmode',E);
+  if(!E) $('origBox').open=true; else if(!was) $('origBox').open=false;
+  updOrigSum();
+  renderErsatz(); renderRcp();
+}
+const ERS_OPTS=[['','Nicht betroffen'],['neu','Neuansetzung'],['ab','Abgemeldet'],['un','Unentschuldigt gefehlt']];
+function periodMini(e,onCh){
+  const w=document.createElement('div'); w.className='periods mini';
+  PERIODS.forEach((p,i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='period';
+    const s=e.sel||[]; if(s.length===2 && i>=s[0] && i<=s[1]) b.classList.add('on');
+    b.innerHTML=`<b>${i+1}.</b><small>${p[0]}–${p[1]}</small>`;
+    b.onclick=()=>{
+      let s=Array.isArray(e.sel)?e.sel:[];
+      if(!s.length) s=[i,i];
+      else if(s[0]===s[1]) s = i===s[0] ? [] : [Math.min(i,s[0]),Math.max(i,s[0])];
+      else if(i===s[0]) s=[s[0]+1,s[1]];
+      else if(i===s[1]) s=[s[0],s[1]-1];
+      else if(i<s[0]||i>s[1]) s=[Math.min(i,s[0]),Math.max(i,s[1])];
+      else s=[i,i];
+      e.sel=s; onCh();
+    };
+    w.appendChild(b);
+  });
+  return w;
+}
+function ersDetail(n,e,box){
+  box.innerHTML='';
+  const tp=$('treffpunkt').value.trim(), tb=$('treffBeschr').value.trim();
+  box.innerHTML=`<div class="grid3">
+      <div><label>Neues Datum</label><input type="date" class="eD"></div>
+      <div><label>Treffpunkt</label><input type="text" class="eT"></div>
+      <div><label>Beschreibung</label><input type="text" class="eB"></div></div>
+    <details class="eTime"><summary><span class="eTs"></span><span class="sumR">ändern ▾</span></summary>
+    <div class="seg eM" style="margin:10px 0 6px"><button type="button" data-m="raster">Stundenraster</button><button type="button" data-m="custom">Eigenes Zeitfenster</button></div>
+    <div class="eP"></div>
+    <div class="grid2 eC"><div><label>von</label><input type="time" class="eV"></div><div><label>bis</label><input type="time" class="eBi"></div></div>
+    </details>
+    <div class="esum"></div>
+    <button type="button" class="btn ghost eAll" style="margin-top:6px;padding:5px 10px">Diesen Termin für alle Markierten übernehmen</button>`;
+  const q=s=>box.querySelector(s);
+  q('.eD').value=e.datum||''; q('.eT').value=e.treff||''; q('.eB').value=e.beschr||''; q('.eV').value=e.von||''; q('.eBi').value=e.bis||'';
+  q('.eT').placeholder=tp||'z. B. Raum A 104'; q('.eB').placeholder=tb||'optional';
+  const upd=()=>{
+    const m=e.mode==='custom'?'custom':'raster';
+    box.querySelectorAll('.eM button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+    q('.eP').style.display=m==='raster'?'':'none'; q('.eC').style.display=m==='custom'?'':'none';
+    if(m==='raster'){ q('.eP').innerHTML=''; q('.eP').appendChild(periodMini(e,()=>{ saveErs(); upd(); })); }
+    q('.eB').placeholder = (e.treff||'').trim() ? 'optional' : (tb||'optional');
+    const tm=ersTime(e), tr=e.treff||tp;
+    q('.eTs').innerHTML = '<b>Uhrzeit:</b> '+(!tm?'noch nicht gewählt':tm.error?'„bis“ muss nach „von“ liegen':tm.text);
+    q('.esum').textContent = (e.datum?fmtDateLong(e.datum):'Datum fehlt')+' · '+(!tm?'Zeit fehlt':tm.error?'„bis“ muss nach „von“ liegen':tm.text)+' · '+(tr||'Treffpunkt fehlt');
+  };
+  const bind=(sel,key)=>q(sel).addEventListener('input',ev=>{ e[key]=ev.target.value; saveErs(); upd(); });
+  bind('.eD','datum'); bind('.eT','treff'); bind('.eB','beschr'); bind('.eV','von'); bind('.eBi','bis');
+  box.querySelectorAll('.eM button').forEach(b=>b.onclick=()=>{ e.mode=b.dataset.m; saveErs(); upd(); });
+  q('.eAll').onclick=()=>{
+    peopleNow().forEach(m=>{ const o=ersOf(m); if(o && o!==e){ Object.assign(o,{datum:e.datum,mode:e.mode,sel:e.sel?[...e.sel]:[],von:e.von,bis:e.bis,treff:e.treff,beschr:e.beschr}); } });
+    saveErs(); renderErsatz();
+  };
+  const det=q('details.eTime'); const tm0=ersTime(e);
+  det.open = openTimes.has(n) || !tm0 || !!tm0.error;
+  det.querySelector('summary').addEventListener('click',()=>setTimeout(()=>{ det.open?openTimes.add(n):openTimes.delete(n); },0));
+  upd();
+}
+const openTimes=new Set();
+function updOrigSum(){
+  const el=$('origSum'); if(!el) return;
+  const tm=getTime(), d=$('nDatum').value, tr=$('treffpunkt').value.trim();
+  el.innerHTML='<span></span><span class="sumR">'+($('origBox').open?'zuklappen ▴':'ändern ▾')+'</span>';
+  el.firstChild.textContent='Ursprünglicher Termin: '+(d?fmtDateLong(d):'kein Datum')+' · '+(!tm?'keine Uhrzeit':tm.error?'Uhrzeit prüfen':tm.text)+' · '+(tr||'kein Treffpunkt')+($('rueckgabe').value?' · Abschnitt zurück bis '+fmtDate($('rueckgabe').value):'');
+}
+function renderErsatz(){
+  const box=$('ersatzList'), names=peopleNow(); box.innerHTML='';
+  if(!names.length){ box.innerHTML='<p class="hint" style="margin:0">Zuerst oben die Namen eingeben.</p>'; return; }
+  names.forEach(n=>{
+    const e=ersData[n]||{}, st=e.st||'';
+    const r=document.createElement('div'); r.className='erow'+(st?' act':'');
+    const top=document.createElement('div'); top.className='etop';
+    const s=document.createElement('b'); s.textContent=n; top.appendChild(s);
+    const seg=document.createElement('div'); seg.className='seg';
+    ERS_OPTS.forEach(([v,l])=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=l;
+      if(st===v) b.classList.add('on');
+      b.onclick=()=>{
+        if(v){ const o=ersData[n]||{}; if(!o.st && !o.datum){ o.mode=timeMode; } o.st=v; ersData[n]=o; }
+        else if(ersData[n]) ersData[n].st='';
+        saveErs(); renderErsatz(); renderRcp();
+      };
+      seg.appendChild(b);
+    });
+    top.appendChild(seg); r.appendChild(top);
+    if(st){ const det=document.createElement('div'); det.className='edet'; r.appendChild(det); ersDetail(n,ersData[n],det); }
+    box.appendChild(r);
+  });
+}
+function renderRcp(){
+  const box=$('rcpChips'), all=peopleNow(), cand=candidates(); box.innerHTML='';
+  const lab={neu:' (neu angesetzt)',ab:' (abgemeldet)',un:' (unentschuldigt)'};
+  cand.forEach(n=>{
+    const on=!rcpOff.has(n), b=document.createElement('button'); b.type='button'; b.className='sbtn'+(on?' on':'');
+    b.textContent=(on?'✓ ':'')+n+(briefArt==='ersatz'?lab[ersOf(n).st]:'');
+    b.onclick=()=>{ on?rcpOff.add(n):rcpOff.delete(n); store.set('rcpOff',[...rcpOff]); renderRcp(); };
+    box.appendChild(b);
+  });
+  const k=cand.filter(n=>!rcpOff.has(n)).length;
+  $('rcpHint').textContent = !all.length ? 'Noch keine Namen eingegeben.'
+    : briefArt==='ersatz' && !cand.length ? 'Ersatztermin: Markiere bei „Termin & Treffpunkt“, wer einen neuen Termin bekommt.'
+    : `${k} von ${cand.length} ausgewählt${briefArt==='ersatz'?' (nur wer einen neuen Termin bekommt)':''}.`;
+}
+$('briefArt').querySelectorAll('button').forEach(b=>b.onclick=()=>setArt(b.dataset.art));
+$('rcpAll').onclick=()=>{ candidates().forEach(n=>rcpOff.delete(n)); store.set('rcpOff',[...rcpOff]); renderRcp(); };
+$('rcpNone').onclick=()=>{ candidates().forEach(n=>rcpOff.add(n)); store.set('rcpOff',[...rcpOff]); renderRcp(); };
+$('namen').addEventListener('input',()=>{ renderErsatz(); renderRcp(); });
+['treffpunkt','treffBeschr'].forEach(id=>$(id).addEventListener('change',renderErsatz));
+['nDatum','treffpunkt','rueckgabe'].forEach(id=>$(id).addEventListener('input',updOrigSum));
+$('origBox').addEventListener('toggle',updOrigSum);
+setArt(briefArt);
+function updRueck(){ const on=$('ruecklauf').checked; $('rueckgabe').disabled=!on; $('rueckBox').style.opacity=on?'':'0.45'; }
+$('ruecklauf').addEventListener('change',updRueck); updRueck();
+
 /* ---------- Ausgabemodus ---------- */
 let outMode='one';
 let view='letter';
@@ -1587,6 +1794,7 @@ function showView(v, push=true){
   $('pageSub').textContent = view==='sheet' ? 'Reflexion und Aufgaben für die Nacharbeit – eine Seite (oder mehr) pro Schüler:in, als PDF.'
     : 'Benachrichtigung der Eltern nach § 53 Abs. 2 SchulG NRW – eine Seite pro Schüler:in, als PDF.';
   $('genBtn').textContent = view==='sheet' ? 'Arbeitszettel erstellen' : 'Elternbriefe erstellen';
+  $('rlWrap').style.display = view==='sheet' ? 'none' : '';
   $('results').style.display='none'; $('akteWrap').style.display='none'; $('previewWrap').style.display='none'; $('errors').style.display='none'; status('');
   if(push){ try{ history.pushState(null,'', view==='sheet'?'#arbeitszettel':location.pathname+location.search); }catch(e){} }
   if(view==='sheet') absEnsure();
@@ -1602,27 +1810,41 @@ updOutHint(); updSheetInfo();
 function collect(){
   const errs=[];
   const mkLetter=view==='letter', mkSheet=view==='sheet';
-  const vorMap={}, names=[];
-  parseNames($('namen').value).forEach(r=>{ const p=splitPerson(r), f=fullOf(p); if(f && !(f in vorMap)){ vorMap[f]=p.vor; names.push(f); } });
-  if(!names.length) errs.push('Bitte mindestens einen Namen eingeben.');
+  const vorMap={}, allNames=[];
+  parseNames($('namen').value).forEach(r=>{ const p=splitPerson(r), f=fullOf(p); if(f && !(f in vorMap)){ vorMap[f]=p.vor; allNames.push(f); } });
+  const ers = briefArt==='ersatz';
+  const names = allNames.filter(n=>(!ers || ersOf(n)) && !rcpOff.has(n));
+  if(!allNames.length) errs.push('Bitte mindestens einen Namen eingeben.');
+  else if(ers && !allNames.some(n=>ersOf(n))) errs.push('Bitte bei „Termin & Treffpunkt“ markieren, wer einen neuen Termin bekommt.');
+  else if(!names.length) errs.push('Bitte unter „Für wen erstellen?“ mindestens eine Person auswählen.');
+  const per={};
+  if(ers) names.forEach(n=>{
+    const e=ersOf(n), tm=ersTime(e), tr=(e.treff||'').trim()||$('treffpunkt').value.trim();
+    if(!e.datum) errs.push(`Neuer Termin für ${n}: Datum fehlt.`);
+    if(!tm) errs.push(`Neuer Termin für ${n}: Uhrzeit fehlt.`); else if(tm.error) errs.push(`Neuer Termin für ${n}: „bis“ muss nach „von“ liegen.`);
+    if(!tr) errs.push(`Neuer Termin für ${n}: Treffpunkt fehlt.`);
+    per[n]={nDatum:e.datum, time:tm, treffpunkt:tr, treffBeschr:(e.beschr||'').trim() || ((e.treff||'').trim()?'':$('treffBeschr').value.trim()), st:e.st};
+  });
   const reasons=allReasons().map(r=>r.t).filter(t=>checked.has(t));
   if(!reasons.length) errs.push('Bitte mindestens einen Grund auswählen.');
   if(!$('nDatum').value) errs.push('Bitte das Datum der Nacharbeit eingeben.');
   const time=getTime();
   if(!time) errs.push('Bitte ein Zeitfenster wählen.');
   else if(time.error) errs.push('Beim eigenen Zeitfenster muss „bis“ nach „von“ liegen.');
-  if(!$('treffpunkt').value.trim()) errs.push('Bitte einen Treffpunkt angeben.');
+  if(!$('treffpunkt').value.trim() && briefArt!=='ersatz') errs.push('Bitte einen Treffpunkt angeben.');
   if(mkLetter && !$('bDatum').value) errs.push('Bitte das Datum des Briefes eingeben.');
   const fragen=$('refFragen').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const tk=tasks.filter(t=>t.text.trim()||(t.imgs&&t.imgs.length)).map(t=>({text:t.text.trim(),typ:t.typ,cm:Math.min(25,Math.max(1,+t.cm||6)),imgs:t.imgs||[]}));
   const absList=absItems.filter(i=>i.text.trim()).map(i=>({titel:i.titel.trim(),text:i.text.trim()})), absOn=$('absOn').checked && absList.length>0;
   if(mkSheet && !tk.length && !absOn && !($('refOn').checked && fragen.length)) errs.push('Für den Arbeitszettel bitte Aufgaben, einen Abschreibtext oder den Reflexionsteil aktivieren.');
   const box=$('errors');
-  if(mkSheet) for(let k=0;k<errs.length;k++) if(!errs[k].startsWith('Für den Arbeitszettel')) errs[k]+=' (auf der Elternbrief-Seite)';
+  if(mkSheet) for(let k=0;k<errs.length;k++) if(!errs[k].startsWith('Für den Arbeitszettel') && !errs[k].includes('Für wen erstellen')) errs[k]+=' (auf der Elternbrief-Seite)';
   if(errs.length){ box.innerHTML='<b>Es fehlt noch etwas:</b><ul>'+errs.map(e=>`<li>${e}</li>`).join('')+'</ul>'; box.style.display='block'; box.scrollIntoView({behavior:'smooth',block:'center'}); return null; }
   box.style.display='none';
   return {
     names, vorMap, reasons, time, mkLetter, mkSheet, tasks:tk,
+    art:briefArt, per, altDatum:$('nDatum').value, altZeit:(time&&!time.error)?time.text:'', txtErsNeu:$('txtErsNeu').value.trim(),
+    txtErsAb:$('txtErsAb').value.trim(), txtErsUn:$('txtErsUn').value.trim(),
     tasksInLetter:$('tasksInLetter').checked,
     refOn:$('refOn').checked && fragen.length>0, fragen, refTyp:$('refTyp').value, refCm:Math.min(25,Math.max(1,parseFloat($('refCm').value)||4)),
     refHints:$('refHints').checked, sheetParents:$('sheetParents').checked, ersatz:$('ersatz').checked, vorfall:$('vorfall').value,
@@ -1631,7 +1853,7 @@ function collect(){
     lehrkraft:$('lehrkraft').value.trim(), email:$('email').value.trim(), mitbringen:mitList().join(', '), klasse:$('klasse').value.trim(), fach:$('fach').value.trim(),
     nDatum:$('nDatum').value, rueckgabe:$('rueckgabe').value,
     treffpunkt:$('treffpunkt').value.trim(), treffBeschr:$('treffBeschr').value.trim(),
-    ort:$('ort').value.trim(), bDatum:$('bDatum').value,
+    ort:$('ort').value.trim(), bDatum:$('bDatum').value, ruecklauf:$('ruecklauf').checked,
     txtRecht:$('txtRecht').value.trim(), txtFolgen:$('txtFolgen').value.trim(), txtSchluss:$('txtSchluss').value.trim()
   };
 }
@@ -1644,9 +1866,9 @@ const lh = f => mm(f)*1.38;
 function vorname(full){ return full.split(' ')[0]; }
 function varsFor(d,full){
   const v=(d.vorMap&&d.vorMap[full]) || vorname(full);
-  return {name:v, vorname:v, vollname:full, klasse:d.klasse, datum:fmtDateLong(d.nDatum), zeit:d.time.text, treffpunkt:d.treffpunkt, lehrkraft:d.lehrkraft, email:d.email};
+  return {name:v, vorname:v, vollname:full, klasse:d.klasse, datum:fmtDateLong(d.nDatum), zeit:d.time.text, treffpunkt:d.treffpunkt, lehrkraft:d.lehrkraft, email:d.email, altdatum:d.altDatum?fmtDateLong(d.altDatum):'', altzeit:d.altZeit||''};
 }
-function stripMd(s){ return s.replace(/\*{1,3}(?=\S)([\s\S]*?\S)\*{1,3}/g,'$1').replace(/^\s*#{1,3}\s+/gm,''); }
+function stripMd(s){ return s.replace(/==(?=\S)([\s\S]*?\S)==/g,'$1').replace(/\*{1,3}(?=\S)([\s\S]*?\S)\*{1,3}/g,'$1').replace(/^\s*#{1,3}\s+/gm,''); }
 
 /* ---------- LaTeX (MathJax → PNG) ---------- */
 const mathCache=new Map();
@@ -1692,18 +1914,19 @@ function mathDims(tex,display,size){
 function mathStrings(d){ return [...d.tasks.map(t=>t.text), ...d.fragen, ...d.reasons, d.txtRecht, d.txtFolgen, d.txtSchluss, ...(d.absList||[]).map(a=>a.text)]; }
 
 /* ---------- Markdown-Renderer ---------- */
-function parseInline(s, b=false, i=false){
-  const re=/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\*\*\*(?=\S)([\s\S]*?\S)\*\*\*|\*\*(?=\S)([\s\S]*?\S)\*\*|\*(?=\S)([\s\S]*?\S)\*/g;
+function parseInline(s, b=false, i=false, r=false){
+  const re=/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|==(?=\S)([\s\S]*?\S)==|\*\*\*(?=\S)([\s\S]*?\S)\*\*\*|\*\*(?=\S)([\s\S]*?\S)\*\*|\*(?=\S)([\s\S]*?\S)\*/g;
   const out=[]; let last=0, m;
   while((m=re.exec(s))){
     if(m[0][0]==='$') continue; // Formeln bleiben unangetastet
-    if(m.index>last) out.push({t:s.slice(last,m.index),b,i});
-    if(m[1]!==undefined) out.push(...parseInline(m[1],true,true));
-    else if(m[2]!==undefined) out.push(...parseInline(m[2],true,i));
-    else out.push(...parseInline(m[3],b,true));
+    if(m.index>last) out.push({t:s.slice(last,m.index),b,i,r});
+    if(m[1]!==undefined) out.push(...parseInline(m[1],b,i,true));
+    else if(m[2]!==undefined) out.push(...parseInline(m[2],true,true,r));
+    else if(m[3]!==undefined) out.push(...parseInline(m[3],true,i,r));
+    else out.push(...parseInline(m[4],b,true,r));
     last=re.lastIndex;
   }
-  if(last<s.length) out.push({t:s.slice(last),b,i});
+  if(last<s.length) out.push({t:s.slice(last),b,i,r});
   return out;
 }
 const stName=r=> r.b&&r.i?'bolditalic': r.b?'bold': r.i?'italic':'normal';
@@ -1728,7 +1951,7 @@ function wrapRuns(doc, runs, width, size){
         if(!tok) return;
         doc.setFont('LS',st); doc.setFontSize(size);
         if(/^[ \t\n\r]+$/.test(tok)){ if(cur.length){ space=true; spaceW=doc.getTextWidth(' '); } return; }
-        place({t:tok,st,w:doc.getTextWidth(tok)});
+        place({t:tok,st,red:!!r.r,w:doc.getTextWidth(tok)});
       });
     });
   });
@@ -1775,7 +1998,7 @@ function mdBlock(doc, text, y, opt){
         const by=y+ln.asc, x0=o.x+indent;
         ln.segs.forEach(s=>{
           if(s.math){ doc.addImage(s.data,'PNG',x0+s.x,by-(s.h-s.d),s.w,s.h); }
-          else { doc.setFont('LS',s.st); doc.setFontSize(o.size); doc.setTextColor(...o.color); doc.text(s.t,x0+s.x,by,{baseline:'alphabetic'}); }
+          else { doc.setFont('LS',s.st); doc.setFontSize(o.size); doc.setTextColor(...(s.red?ACCENT:o.color)); doc.text(s.t,x0+s.x,by,{baseline:'alphabetic'}); }
         });
       }
       y+=ln.asc+ln.desc;
@@ -1818,10 +2041,15 @@ function drawLetter(doc, d, name, fs){
   y+=6;
 
   // Betreff + Anrede
-  para('Benachrichtigung über Nacharbeit unter Aufsicht',fs+1.5,'bold',ML,CW,4);
+  const ers = d.art==='ersatz', est = ers ? (d.st||'un') : '';
+  para(!ers?'Benachrichtigung über Nacharbeit unter Aufsicht': est==='neu'?'Neuer Termin für die Nacharbeit unter Aufsicht':'Ersatztermin für die Nacharbeit unter Aufsicht',fs+1.5,'bold',ML,CW,4);
   para('Sehr geehrte Erziehungsberechtigte,',fs,'normal',ML,CW,2.4);
   const ctx = [d.klasse?`(Klasse ${d.klasse})`:'' , d.fach?`im Fach ${d.fach}`:''].filter(Boolean).join(' ');
   const n=d.reasons.length;
+  if(ers){
+    md(fill(est==='neu'?d.txtErsNeu:est==='ab'?d.txtErsAb:d.txtErsUn, vars).replace(/^(\*{0,3})(Der|Die|Das|Für|Da|Wie|Leider|Aufgrund|Am|Ihr|Wir|Ich)\b/,(m,s,w)=>s+w.toLowerCase()));
+    para(`Anlass für die Nacharbeit${d.fach?' im Fach '+d.fach:''} ${n===1?'ist folgender Grund':'sind folgende Gründe'}${d.vorfall?' (Vorfall vom '+fmtDateLong(d.vorfall)+')':''}:`);
+  } else
   para(`hiermit informiere ich Sie, dass ${vor}${ctx?' '+ctx:''} unter Aufsicht nacharbeiten muss. Anlass dafür ${n===1?'ist folgender Grund':'sind folgende Gründe'}${d.vorfall?' (Vorfall vom '+fmtDateLong(d.vorfall)+')':''}:`);
 
   // Gründe
@@ -1829,10 +2057,10 @@ function drawLetter(doc, d, name, fs){
   y+=3;
 
   // Terminbox
-  const rows=[['Datum:',fmtDateLong(d.nDatum)],['Uhrzeit:',d.time.text],['Treffpunkt:',d.treffpunkt+(d.treffBeschr?'\n'+d.treffBeschr:'')]];
+  const rows=[[!ers?'Datum:':est==='neu'?'Neuer Termin:':'Ersatztermin:',fmtDateLong(d.nDatum)],['Uhrzeit:',d.time.text],['Treffpunkt:',d.treffpunkt+(d.treffBeschr?'\n'+d.treffBeschr:'')]];
   if(letterHasBack(d)) rows.push([d.tasks.length>1?'Aufgaben:':'Aufgabe:','siehe **Rückseite**']);
   if(d.mitbringen) rows.push(['Mitbringen:',d.mitbringen]);
-  const LW=27, pad=4, vw=CW-LW-2*pad;
+  const LW=ers?33:27, pad=4, vw=CW-LW-2*pad;
   const prepared=rows.map(([l,v])=>({l,v,h:mdBlock(doc,v,0,{measure:true,size:fs,x:ML+pad+LW,w:vw,gap:0,lists:false})+1.4}));
   const note = d.sheetParents ? `Während der Nacharbeit bearbeitet ${vor} einen Arbeitszettel. Bitte sehen Sie ihn sich anschließend an und unterschreiben Sie ihn. ${vor} gibt ihn danach wieder bei ${d.lehrkraft||'der Lehrkraft'} ab.` : '';
   const noteH = note ? mdBlock(doc,note,0,{measure:true,size:fs,x:ML+pad,w:CW-2*pad,gap:0})+4 : 0;
@@ -1874,6 +2102,7 @@ function drawLetter(doc, d, name, fs){
   doc.text('Ort, Datum',ML,lineY+1.2,{baseline:'top'});
   doc.text('Unterschrift der Lehrkraft'+(d.lehrkraft?' ('+d.lehrkraft+')':''),sx,lineY+1.2,{baseline:'top'});
   y=lineY+11;
+  if(d.ruecklauf===false) return lineY+6;
 
   // Abtrennlinie
   doc.setDrawColor(150,150,150); doc.setLineWidth(0.2); doc.setLineDashPattern([1.5,1.2],0);
@@ -1888,8 +2117,8 @@ function drawLetter(doc, d, name, fs){
   para(`Bitte geben Sie diesen Abschnitt ${rg} unterschrieben ${an} zurück.`,8.5,'italic',ML,CW,3);
 
   // Rücklauf
-  para(`Rückmeldung zur Nacharbeit von ${name}${d.klasse?' (Klasse '+d.klasse+')':''}`,fs,'bold',ML,CW,2);
-  para(`Ich habe / Wir haben die Benachrichtigung über die Nacharbeit am ${fmtDateLong(d.nDatum)}, ${d.time.text}, zur Kenntnis genommen.`,fs,'normal',ML,CW,2);
+  para(`${ers?'Rückmeldung zum Ersatztermin':'Rückmeldung zur Nacharbeit'} von ${name}${d.klasse?' (Klasse '+d.klasse+')':''}`,fs,'bold',ML,CW,2);
+  para(`Ich habe / Wir haben die Benachrichtigung über ${!ers?'die Nacharbeit':est==='neu'?'den neuen Termin der Nacharbeit':'den Ersatztermin'} am ${fmtDateLong(d.nDatum)}, ${d.time.text}, zur Kenntnis genommen.`,fs,'normal',ML,CW,2);
   const ly=y+13;
   doc.setDrawColor(60,60,60); doc.setLineWidth(0.25);
   doc.line(ML,ly,ML+55,ly); doc.line(sx,ly,210-MR,ly);
@@ -1950,7 +2179,9 @@ function drawSheet(doc, d, name){
     doc.addImage(images.logo.data,'PNG',210-MR-w,y-2,w,h);
   }
   y+=lh(9)+1;
-  setF(17,'bold',ACCENT); doc.text('Arbeitszettel zur Nacharbeit',ML,y,{baseline:'top'}); y+=lh(17)+1;
+  setF(17,'bold',ACCENT); doc.text('Arbeitszettel zur Nacharbeit',ML,y,{baseline:'top'});
+  if(d.art==='ersatz'){ const tw=doc.getTextWidth('Arbeitszettel zur Nacharbeit'); setF(11,'normal',[110,110,110]); doc.text('(Ersatztermin)',ML+tw+3,y+1.6,{baseline:'top'}); }
+  y+=lh(17)+1;
   doc.setDrawColor(...ACCENT); doc.setLineWidth(0.6); doc.line(ML,y,210-MR,y); y+=5;
 
   // Infokasten (zweispaltig, umbrechend)
@@ -2177,11 +2408,12 @@ function drawLetterBack(doc,d,name){
     y+=4;
   });
 }
-function addLetters(doc,d,names){ names.forEach((n,i)=>{ if(doc.__used) doc.addPage(); drawLetter(doc,d,n,bestSize(d,n)); if(letterHasBack(d)){ doc.addPage(); drawLetterBack(doc,d,n); } doc.__used=true; }); }
+const P=(d,n)=> d.per && d.per[n] ? Object.assign({},d,d.per[n]) : d;
+function addLetters(doc,d,names){ names.forEach((n,i)=>{ const q=P(d,n); if(doc.__used) doc.addPage(); drawLetter(doc,q,n,bestSize(q,n)); if(letterHasBack(q)){ doc.addPage(); drawLetterBack(doc,q,n); } doc.__used=true; }); }
 function addSheets(doc,d,names){ names.forEach(n=>{
   if(doc.__used) doc.addPage();
   const first=doc.getNumberOfPages();
-  drawSheet(doc,d,n); doc.__used=true;
+  drawSheet(doc,P(d,n),n); doc.__used=true;
   const last=doc.getNumberOfPages();
   for(let pg=first; pg<=last; pg++){
     doc.setPage(pg); doc.setFont('LS','normal'); doc.setFontSize(8.5); doc.setTextColor(120,120,120);
@@ -2190,11 +2422,11 @@ function addSheets(doc,d,names){ names.forEach(n=>{
   doc.setPage(last);
 }); }
 function buildAll(d){
-  const dstr=d.nDatum, kl=d.klasse?'_'+safeFile(d.klasse):'';
+  const dstr=P(d,d.names[0]).nDatum, kl=d.klasse?'_'+safeFile(d.klasse):'';
   const files=[], cnt=n=>`${n} ${n===1?'Seite':'Seiten'}`;
-  if(outMode==='one'){
+  if(outMode==='one' && d.names.length>1){
     if(d.mkLetter){ const doc=newDoc('Elternbriefe Nacharbeit'); addLetters(doc,d,d.names);
-      files.push({name:`Elternbriefe_Nacharbeit_${dstr}${kl}.pdf`,label:`Elternbriefe (${cnt(doc.getNumberOfPages())})`,blob:doc.output('blob')}); }
+      files.push({name:`Elternbriefe_${d.art==='ersatz'?'Ersatztermin':'Nacharbeit'}_${dstr}${kl}.pdf`,label:`Elternbriefe${d.art==='ersatz'?' Ersatztermin':''} (${cnt(doc.getNumberOfPages())})`,blob:doc.output('blob')}); }
     if(d.mkSheet){ const doc=newDoc('Arbeitszettel Nacharbeit'); addSheets(doc,d,d.names);
       files.push({name:`Arbeitszettel_Nacharbeit_${dstr}${kl}.pdf`,label:`Arbeitszettel (${cnt(doc.getNumberOfPages())})`,blob:doc.output('blob')}); }
     return files;
@@ -2203,9 +2435,9 @@ function buildAll(d){
   const uniq=fn=>{ let f=fn+'.pdf',k=2; while(used.has(f)) f=`${fn}_${k++}.pdf`; used.add(f); return f; };
   d.names.forEach(n=>{
     if(d.mkLetter){ const doc=newDoc('Elternbrief '+n); addLetters(doc,d,[n]);
-      files.push({name:uniq(`Elternbrief_${safeFile(n)}_${dstr}`),label:`Elternbrief – ${n}`,blob:doc.output('blob')}); }
+      files.push({name:uniq(`Elternbrief${d.art==='ersatz'?'_Ersatztermin':''}_${safeFile(n)}_${P(d,n).nDatum}`),label:`Elternbrief${d.art==='ersatz'?' (Ersatztermin)':''} – ${n}`,blob:doc.output('blob')}); }
     if(d.mkSheet){ const doc=newDoc('Arbeitszettel '+n); addSheets(doc,d,[n]);
-      files.push({name:uniq(`Arbeitszettel_${safeFile(n)}_${dstr}`),label:`Arbeitszettel – ${n}`,blob:doc.output('blob')}); }
+      files.push({name:uniq(`Arbeitszettel_${safeFile(n)}_${P(d,n).nDatum}`),label:`Arbeitszettel – ${n}`,blob:doc.output('blob')}); }
   });
   return files;
 }
@@ -2271,6 +2503,11 @@ const shortDate=iso=>{ const dt=new Date(iso+'T12:00:00'); return dt.toLocaleDat
 function akteText(d,full){
   const rs=d.reasons.map(r=>stripMd(r).replace(/[.!]+$/,'')).join('; ');
   const zeit=`${d.time.von}–${d.time.bis} Uhr`;
+  if(d.art==='ersatz'){
+    const st=d.st==='neu' ? 'von der Schule neu angesetzt' : d.st==='ab' ? 'nach Abmeldung durch die Eltern versäumt' : 'unentschuldigt versäumt';
+    return `${fmtDate(d.bDatum)}: ${d.st==='neu'?'Neuer Termin':'Ersatztermin'} für Nacharbeit unter Aufsicht (§ 53 Abs. 2 SchulG NRW) angeordnet für ${shortDate(d.nDatum)}, ${zeit}${d.fach?' ('+d.fach+')':''}. `
+      + `Termin am ${d.altDatum?fmtDate(d.altDatum):'—'} ${st}. Eltern schriftlich benachrichtigt.${d.lehrkraft?' – '+d.lehrkraft:''}`;
+  }
   return `${fmtDate(d.bDatum)}: Nacharbeit unter Aufsicht (§ 53 Abs. 2 SchulG NRW) angeordnet für ${shortDate(d.nDatum)}, ${zeit}${d.fach?' ('+d.fach+')':''}. `
     + `Anlass${d.vorfall?' am '+fmtDate(d.vorfall):''}: ${rs}. Eltern schriftlich benachrichtigt.${d.lehrkraft?' – '+d.lehrkraft:''}`;
 }
@@ -2283,7 +2520,7 @@ function showAkte(d){
   if(!d.mkLetter){ $('akteWrap').style.display='none'; return; }
   const list=$('akteList'); list.innerHTML=''; const parts=[];
   d.names.forEach(n=>{
-    const tx=akteText(d,n); parts.push(`${n}${d.klasse?' ('+d.klasse+')':''}\n${tx}`);
+    const tx=akteText(P(d,n),n); parts.push(`${n}${d.klasse?' ('+d.klasse+')':''}\n${tx}`);
     const w=document.createElement('div'); w.className='task';
     w.innerHTML=`<div class="thead"><span></span><button type="button" class="btn ghost" style="padding:2px 10px">Kopieren</button></div><div style="font-size:.92rem"></div>`;
     w.querySelector('.thead span').textContent=n+(d.klasse?' ('+d.klasse+')':'');
@@ -2300,7 +2537,7 @@ $('akteSave').onclick=async()=>{ const fn=`Schuelerakte_Nacharbeit_${$('nDatum')
 
 /* ---------- Vorlagen: im Browser & als Datei ---------- */
 const SETTINGS_FIELDS=['schule','adresse','lehrkraft','email','klasse','fach','treffpunkt','treffBeschr','ort','txtRecht','txtFolgen','txtSchluss',
-  'tasksInLetter','refOn','refTyp','refCm','refHints','refFragen','sheetParents','ersatz','absOn','absLaenge','absTyp','absCm','umbruch'];
+  'ruecklauf','txtErsNeu','txtErsAb','txtErsUn','tasksInLetter','refOn','refTyp','refCm','refHints','refFragen','sheetParents','ersatz','absOn','absLaenge','absTyp','absCm','umbruch'];
 const TERMIN_FIELDS=['namen','vorfall','mitbringen','nDatum','rueckgabe','tVon','tBis'];
 const getV=id=>{ const el=$(id); return el.type==='checkbox'?el.checked:el.value; };
 const setV=(id,v)=>{ const el=$(id); if(el.type==='checkbox'){ if(typeof v==='boolean'){ el.checked=v; el.dispatchEvent(new Event('change')); } } else if(typeof v==='string'){ el.value=v; el.dispatchEvent(new Event('input')); } };
@@ -2311,6 +2548,7 @@ function buildData(withTermin,name){
   if(withTermin){
     TERMIN_FIELDS.forEach(f=>o.felder[f]=getV(f));
     o.ausgewaehlteGruende=[...checked]; o.zeitModus=timeMode; o.stunden=sel; o.ausgabe=outMode; o.aufgaben=tasks;
+    o.briefArt=briefArt; o.ersatz=ersData; o.nichtAusgewaehlt=[...rcpOff];
   }
   if($('saveSig').checked){ o.bilder={unterschrift:images.sig,logo:images.logo}; }
   return o;
@@ -2333,6 +2571,10 @@ function applyData(o){
   if(o.zeitModus) setTimeMode(o.zeitModus);
   if(Array.isArray(o.stunden)){ sel = o.stunden.length===2 && o.stunden.every(n=>Number.isInteger(n)&&n>=0&&n<PERIODS.length) ? o.stunden : []; renderPeriods(); }
   if(o.ausgabe) setOutMode(o.ausgabe);
+  if(o.ersatz && typeof o.ersatz==='object'){ ersData={}; for(const [k,v] of Object.entries(o.ersatz)) if(v && typeof v==='object') ersData[k]={st:['neu','ab','un'].includes(v.st)?v.st:'',datum:String(v.datum||''),mode:v.mode==='custom'?'custom':'raster',sel:Array.isArray(v.sel)?v.sel.filter(Number.isInteger).slice(0,2):[],von:String(v.von||''),bis:String(v.bis||''),treff:String(v.treff||''),beschr:String(v.beschr||'')}; saveErs(); }
+  else if(o.ersatzStatus && typeof o.ersatzStatus==='object'){ ersData={}; for(const [k,v] of Object.entries(o.ersatzStatus)) if(v==='ab'||v==='un') ersData[k]={st:v}; saveErs(); }
+  if(Array.isArray(o.nichtAusgewaehlt)){ rcpOff=new Set(o.nichtAusgewaehlt.filter(x=>typeof x==='string')); store.set('rcpOff',[...rcpOff]); }
+  if(o.briefArt) setArt(o.briefArt); else { renderErsatz(); renderRcp(); }
   if(o.bilder){
     ['sig','logo'].forEach(k=>{ const im=o.bilder[k==='sig'?'unterschrift':'logo']; if(im && typeof im.data==='string' && im.data.startsWith('data:image/')){ images[k]=im; showThumb(k); if($(k==='sig'?'sigRemember':'logoRemember').checked) store.set('img.'+k,im); } });
   }
@@ -2431,8 +2673,9 @@ $('installBtn').onclick=async()=>{
 window.addEventListener('appinstalled',()=>{ $('installBtn').style.display='none'; });
 
 /* ---------- Version & Änderungen ---------- */
-const APP_VERSION = '4.4';
+const APP_VERSION = '5.0';
 const CHANGES = [
+  {v:'5.0', d:'04.12.2026', items:['Ersatztermin-Briefe: Neuansetzung, abgemeldet oder unentschuldigt gefehlt – mit eigenem Termin (Datum, Uhrzeit, Treffpunkt) pro Person','„Für wen erstellen?“: einzelne Schüler:innen oder eine Auswahl exportieren','Rücklaufzettel im Elternbrief abwählbar','Textbausteine: Text mit ==rot== rot hervorheben','Termin & Treffpunkt: ursprünglicher Termin und Uhrzeiten einklappbar','Schülerakte: Einträge unter der Vorschau, beim Ersatztermin ohne erneuten Anlass']},
   {v:'4.4', d:'03.12.2026', items:['Gespeicherte Vorlagen überschreiben – wahlweise nur Einstellungen oder alles','Vorlagen per Stift umbenennen','„Was ist neu?“: Knöpfe oben im Fenster']},
   {v:'4.3', d:'03.12.2026', items:['Versionsnummer unten in der App; antippen zeigt „Was ist neu?“','Knopf „Nach Update suchen“ lädt eine neue Version direkt vom Server']},
   {v:'4.2', d:'03.12.2026', items:['iPad: Datumsfelder bleiben in ihrer Spalte','iPad: Tastatur schließt beim Erstellen, untere Leiste verdeckt nichts mehr','iPad: Speichern erst nach Tipp auf „Speichern …“']},
